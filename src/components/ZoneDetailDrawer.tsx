@@ -92,19 +92,19 @@ export default function ZoneDetailDrawer({
   return (
     <aside
       aria-label={`Detail kawasan ${zone.name}`}
-      className="fixed bottom-0 left-0 right-0 z-30 flex max-h-[65vh] flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-white shadow-2xl lg:bottom-5 lg:left-auto lg:right-5 lg:top-5 lg:max-h-none lg:w-[416px] lg:rounded-2xl"
+      className="fixed bottom-0 left-0 right-0 z-30 flex max-h-[76dvh] flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-white shadow-2xl md:bottom-4 md:left-[344px] md:right-4 md:max-h-[56dvh] md:rounded-2xl lg:left-auto lg:top-4 lg:max-h-none lg:w-[372px] xl:right-5 xl:top-5 xl:bottom-5 xl:w-[412px]"
     >
       {/* Header */}
       <div
-        className={`bg-gradient-to-r ${activePalette.headerGradient} px-5 pb-4 pt-3 text-white lg:pt-4`}
+        className={`bg-gradient-to-r ${activePalette.headerGradient} px-4 pb-3.5 pt-2.5 text-white sm:px-5 lg:pt-4`}
       >
-        <div className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-white/40 lg:hidden" />
+        <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-white/40 lg:hidden" />
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex min-w-0 items-center gap-2">
             <span className="inline-flex shrink-0 items-center rounded-lg bg-white/20 px-2 py-1 text-xs font-extrabold tracking-wide text-white">
               {zone.code}
             </span>
-            <h2 className="truncate text-base font-bold text-white lg:text-[17px]">
+            <h2 className="truncate text-sm font-bold text-white sm:text-base lg:text-[17px]">
               {zone.name}
             </h2>
           </div>
@@ -112,21 +112,21 @@ export default function ZoneDetailDrawer({
             type="button"
             onClick={onClose}
             aria-label="Tutup panel detail kawasan"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/25 bg-white/15 text-white transition hover:bg-white/25 cursor-pointer"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white/15 text-white transition hover:bg-white/25 active:scale-95 cursor-pointer lg:h-9 lg:w-9"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="mt-2 flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-white/90">
+        <div className="mt-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-white/90">
           <Shield className="h-3.5 w-3.5 shrink-0" />
-          <span className="truncate">{zone.overallVerdict}</span>
+          <span className="line-clamp-2 sm:truncate">{zone.overallVerdict}</span>
         </div>
       </div>
 
       {/* Scrollable Body */}
-      <div className="flex-1 space-y-3.5 overflow-y-auto p-4 lg:p-5">
+      <div className="pb-safe flex-1 space-y-3.5 overflow-y-auto p-4 lg:p-5">
         {/* 3 Category Strip: Keamanan | Kelayakan | Overall */}
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-3">
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-2 text-center">
             <p className="text-[10px] font-semibold text-slate-500">
               1. Keamanan

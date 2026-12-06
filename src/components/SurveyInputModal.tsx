@@ -309,20 +309,23 @@ export default function SurveyInputModal({
       onClick={onClose}
     >
       <div
-        className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+        className="flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between bg-gradient-to-r from-slate-900 to-slate-800 px-5 py-4 text-white">
-          <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500 text-white">
+        <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-slate-900 to-slate-800 px-4 py-3.5 text-white sm:px-5 sm:py-4">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500 text-white">
               <PlusCircle className="h-4 w-4" />
             </span>
-            <div>
-              <h2 id="survey-modal-title" className="text-sm font-bold">
+            <div className="min-w-0">
+              <h2
+                id="survey-modal-title"
+                className="truncate text-xs font-bold sm:text-sm"
+              >
                 Kuesioner Survei Kawasan Kos Jatinangor
               </h2>
-              <p className="text-[11px] text-slate-300">
+              <p className="truncate text-[10.5px] text-slate-300 sm:text-[11px]">
                 {dataSource === "supabase"
                   ? `Terhubung ke Supabase • ${sampleSize} responden aktif`
                   : `Mode Fallback Lokal (${sampleSize} responden)`}
@@ -333,31 +336,31 @@ export default function SurveyInputModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup modal input survei"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-slate-700/80 text-slate-200 transition hover:bg-slate-600 cursor-pointer"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-700/80 text-slate-200 transition hover:bg-slate-600 cursor-pointer sm:h-9 sm:w-9"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Sub-navigation Tabs */}
-        <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-2">
-          <div className="flex gap-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2 sm:px-5">
+          <div className="flex flex-wrap gap-1.5">
             <button
               type="button"
               onClick={() => setActiveTab("form")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                 activeTab === "form"
                   ? "bg-slate-900 text-white"
                   : "text-slate-600 hover:bg-slate-200/70"
               }`}
             >
               <PlusCircle className="h-3.5 w-3.5" />
-              <span>Isi Kuesioner (3 Bagian)</span>
+              <span>Isi Kuesioner</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveTab("history")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                 activeTab === "history"
                   ? "bg-slate-900 text-white"
                   : "text-slate-600 hover:bg-slate-200/70"
@@ -380,7 +383,7 @@ export default function SurveyInputModal({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto bg-slate-50/60 p-5">
+        <div className="pb-safe flex-1 overflow-y-auto bg-slate-50/60 p-4 sm:p-5">
           {dataSource !== "supabase" && dataWarning && (
             <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900">
               <strong>Info Koneksi Supabase:</strong> {dataWarning}
@@ -397,11 +400,11 @@ export default function SurveyInputModal({
           {activeTab === "form" ? (
             <form onSubmit={handleSubmit} className="space-y-4 text-xs">
               {/* Section Progress Stepper */}
-              <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
                 <span className="inline-flex items-center rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white">
                   Section {section} of 3
                 </span>
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
+                <div className="flex flex-wrap items-center gap-1 text-[11px] font-semibold text-slate-600">
                   {[
                     { num: 1 as const, label: "1. Profil" },
                     { num: 2 as const, label: "2. Bobot AHP" },
@@ -466,7 +469,7 @@ export default function SurveyInputModal({
                                 value={asalLainnya}
                                 onChange={(e) => setAsalLainnya(e.target.value)}
                                 placeholder="Tuliskan nama perguruan tinggi Anda..."
-                                className="ml-6.5 h-9 w-[calc(100%-1.625rem)] rounded-lg border border-slate-300 bg-slate-50 px-3 text-xs text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none"
+                                className="ml-6.5 h-10 w-[calc(100%-1.625rem)] rounded-lg border border-slate-300 bg-slate-50 px-3 text-xs text-slate-900 focus:border-slate-900 focus:bg-white focus-visible:ring-2 focus-visible:ring-slate-900"
                               />
                             )}
                           </div>
@@ -584,7 +587,7 @@ export default function SurveyInputModal({
                                 }));
                                 setErrorMsg(null);
                               }}
-                              className={`flex flex-col items-center justify-center gap-1 rounded-xl border py-2 text-xs font-bold transition cursor-pointer ${
+                              className={`flex min-h-[46px] flex-col items-center justify-center gap-1 rounded-xl border py-2 text-xs font-bold transition cursor-pointer ${
                                 selected
                                   ? "border-emerald-600 bg-emerald-50 text-emerald-800 ring-1 ring-emerald-600"
                                   : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
@@ -637,7 +640,7 @@ export default function SurveyInputModal({
                           value={c1Harga}
                           onChange={(e) => setC1Harga(e.target.value)}
                           placeholder="Contoh: 12.5"
-                          className="h-9.5 w-full rounded-lg border-b-2 border-slate-300 bg-slate-50 px-3 text-xs font-semibold text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none"
+                          className="h-10 w-full rounded-lg border-b-2 border-slate-300 bg-slate-50 px-3 text-xs font-semibold text-slate-900 focus:border-emerald-600 focus:bg-white focus-visible:ring-2 focus-visible:ring-emerald-600"
                         />
                         <span className="shrink-0 text-[11px] font-semibold text-slate-500">
                           Rp juta / tahun
@@ -664,7 +667,7 @@ export default function SurveyInputModal({
                           value={c2Jarak}
                           onChange={(e) => setC2Jarak(e.target.value)}
                           placeholder="Contoh: 1.50"
-                          className="h-9.5 w-full rounded-lg border-b-2 border-slate-300 bg-slate-50 px-3 text-xs font-semibold text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none"
+                          className="h-10 w-full rounded-lg border-b-2 border-slate-300 bg-slate-50 px-3 text-xs font-semibold text-slate-900 focus:border-emerald-600 focus:bg-white focus-visible:ring-2 focus-visible:ring-emerald-600"
                         />
                         <span className="shrink-0 text-[11px] font-semibold text-slate-500">
                           km
@@ -718,7 +721,7 @@ export default function SurveyInputModal({
                                 item.setter(val);
                                 setErrorMsg(null);
                               }}
-                              className={`flex flex-col items-center justify-center gap-1 rounded-xl border py-2 text-xs font-bold transition cursor-pointer ${
+                              className={`flex min-h-[46px] flex-col items-center justify-center gap-1 rounded-xl border py-2 text-xs font-bold transition cursor-pointer ${
                                 selected
                                   ? "border-emerald-600 bg-emerald-50 text-emerald-800 ring-1 ring-emerald-600"
                                   : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
@@ -752,7 +755,7 @@ export default function SurveyInputModal({
               )}
 
               {/* Footer Navigation */}
-              <div className="flex items-center justify-between gap-2 pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 pb-2">
                 <div>
                   {section > 1 && (
                     <button
@@ -761,7 +764,7 @@ export default function SurveyInputModal({
                         setErrorMsg(null);
                         setSection((section - 1) as 1 | 2);
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                      className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
                     >
                       <ArrowLeft className="h-3.5 w-3.5" />
                       <span>Kembali</span>
@@ -773,7 +776,7 @@ export default function SurveyInputModal({
                   <button
                     type="button"
                     onClick={onClose}
-                    className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                    className="min-h-[42px] rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
                   >
                     Tutup
                   </button>
@@ -781,7 +784,7 @@ export default function SurveyInputModal({
                     <button
                       type="button"
                       onClick={handleNextSection}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-slate-800 cursor-pointer"
+                      className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-slate-800 cursor-pointer"
                     >
                       <span>Lanjut</span>
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -790,15 +793,15 @@ export default function SurveyInputModal({
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60 cursor-pointer"
+                      className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60 cursor-pointer"
                     >
                       {submitting && (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       )}
                       <span>
                         {submitting
-                          ? "Menyimpan & Menghitung..."
-                          : "Kirim & Hitung Ulang AHP-TOPSIS"}
+                          ? "Menyimpan..."
+                          : "Kirim & Hitung Ulang"}
                       </span>
                     </button>
                   )}

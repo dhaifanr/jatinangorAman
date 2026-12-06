@@ -46,22 +46,22 @@ export default function MethodologyModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+        className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between bg-gradient-to-r from-slate-900 to-slate-800 px-5 py-4 text-white">
-          <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500 text-white">
+        <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-slate-900 to-slate-800 px-4 py-3.5 text-white sm:px-5 sm:py-4">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500 text-white">
               <Shield className="h-4 w-4" />
             </span>
-            <div>
-              <h2 id="methodology-title" className="text-sm font-bold">
+            <div className="min-w-0">
+              <h2 id="methodology-title" className="truncate text-sm font-bold">
                 Metodologi Model DSS Jatinangor
               </h2>
-              <p className="text-[11px] text-slate-300">
+              <p className="truncate text-[11px] text-slate-300">
                 {metadata.method} | CR ={" "}
                 {formatDecimal(metadata.consistencyRatio, 3)} |{" "}
-                {metadata.sampleSize} Responden Survei
+                {metadata.sampleSize} Responden
               </p>
             </div>
           </div>
@@ -69,13 +69,13 @@ export default function MethodologyModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup modal metodologi"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-slate-700/70 text-slate-200 transition hover:bg-slate-600 cursor-pointer"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-700/70 text-slate-200 transition hover:bg-slate-600 cursor-pointer sm:h-9 sm:w-9"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="space-y-4 p-5 text-xs text-slate-700">
+        <div className="pb-safe flex-1 space-y-4 overflow-y-auto p-4 text-xs text-slate-700 sm:p-5">
           <div>
             <p className="font-semibold text-slate-900">Sumber Paper:</p>
             <p className="mt-0.5 leading-relaxed text-slate-600">

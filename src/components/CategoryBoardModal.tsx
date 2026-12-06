@@ -45,31 +45,31 @@ export default function CategoryBoardModal({
       onClick={onClose}
     >
       <div
-        className="flex max-h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+        className="flex max-h-[90dvh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between bg-gradient-to-r from-slate-900 to-slate-800 px-5 py-4 text-white">
-          <div>
-            <h2 id="category-board-title" className="text-base font-bold">
-              Komparasi 3 Kategori Daerah Kos Jatinangor (Paper v5)
+        <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-slate-900 to-slate-800 px-4 py-3.5 text-white sm:px-5 sm:py-4">
+          <div className="min-w-0">
+            <h2 id="category-board-title" className="truncate text-sm font-bold sm:text-base">
+              Komparasi 3 Kategori Daerah Kos Jatinangor
             </h2>
-            <p className="mt-0.5 text-xs text-slate-300">
-              Klik salah satu daerah di kolom mana pun untuk menyorot zonanya di peta
+            <p className="mt-0.5 text-[11px] text-slate-300 sm:text-xs">
+              Ketuk salah satu daerah untuk menyorot zonanya di peta
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup matriks 3 kategori"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-slate-700/80 text-slate-200 transition hover:bg-slate-600 cursor-pointer"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-700/80 text-slate-200 transition hover:bg-slate-600 cursor-pointer sm:h-9 sm:w-9"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* 3 Columns Body */}
-        <div className="grid flex-1 grid-cols-1 gap-4 overflow-y-auto bg-slate-50 p-4 lg:grid-cols-3 lg:p-5">
+        {/* 3 Columns Body (1 col mobile, 2 cols tablet/iPad, 3 cols desktop) */}
+        <div className="pb-safe grid flex-1 grid-cols-1 gap-4 overflow-y-auto bg-slate-50 p-3.5 sm:p-4 md:grid-cols-2 lg:grid-cols-3 lg:p-5">
           {/* KOLOM 1: Daerah Paling Aman berdasarkan Kategori */}
           <section className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">

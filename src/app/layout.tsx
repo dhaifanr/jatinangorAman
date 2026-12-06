@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "leaflet/dist/leaflet.css";
 import "./globals.css";
@@ -10,9 +10,15 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "JatinangorAman — Peta Zona Keamanan & Kelayakan Kos",
+  title: "JatinangorAman: Peta Zona Keamanan & Kelayakan Kos",
   description:
     "Web-GIS interaktif pemetaan zona keamanan dan kelayakan hunian kos di kawasan Jatinangor berbasis model AHP-TOPSIS.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -22,7 +28,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="id" className={plusJakarta.variable}>
-      <body className="font-sans antialiased overflow-hidden select-none sm:select-auto">
+      <body className="font-sans antialiased overflow-hidden">
         {children}
       </body>
     </html>
