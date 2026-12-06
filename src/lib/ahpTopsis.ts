@@ -43,6 +43,7 @@ export interface SurveyResponseRow {
 }
 
 export interface SurveyInputPayload {
+  respondent_code?: string;
   asal_universitas: UniversityOption;
   kawasan: KawasanOption;
   c1_harga_juta: number;
@@ -415,6 +416,20 @@ export function validateSurveyPayload(
     return { ok: false, error: "C5 Kebisingan harus bilangan bulat 1–5." };
   }
 
+  let respondent_code: string | undefined;
+  if (typeof body.respondent_code === "string") {
+    const trimmedCode = body.respondent_code.trim();
+    if (trimmedCode.length > 30) {
+      return {
+        ok: false,
+        error: "Nama/kode responden maksimal 30 karakter.",
+      };
+    }
+    if (trimmedCode.length > 0) {
+      respondent_code = trimmedCode;
+    }
+  }
+
   let catatan: string | undefined;
   if (typeof body.catatan === "string") {
     const trimmed = body.catatan.trim();
@@ -429,6 +444,7 @@ export function validateSurveyPayload(
   return {
     ok: true,
     data: {
+      respondent_code,
       asal_universitas: asal as UniversityOption,
       kawasan: kawasan as KawasanOption,
       c1_harga_juta: roundTo(c1, 2),

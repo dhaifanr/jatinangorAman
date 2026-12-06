@@ -118,12 +118,19 @@ export async function insertSurveyResponse(
     };
   }
 
-  const shortTag = `W-${Date.now().toString(36).slice(-5).toUpperCase()}`;
+  let generatedCode = payload.respondent_code;
+  if (!generatedCode) {
+    const { count } = await supabase
+      .from("survey_responses")
+      .select("id", { count: "exact", head: true });
+    const nextNum = (count ?? 0) + 1;
+    generatedCode = `R${String(nextNum).padStart(2, "0")}`;
+  }
 
   const { data, error } = await supabase
     .from("survey_responses")
     .insert({
-      respondent_code: shortTag,
+      respondent_code: generatedCode,
       asal_universitas: payload.asal_universitas,
       kawasan: payload.kawasan,
       c1_harga_juta: payload.c1_harga_juta,

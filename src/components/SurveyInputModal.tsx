@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   CheckCircle2,
   Database,
   History,
   Loader2,
   PlusCircle,
+  RefreshCw,
   X,
 } from "lucide-react";
 import {
@@ -17,12 +18,13 @@ import {
   SurveyResponseRow,
   UniversityOption,
 } from "@/lib/ahpTopsis";
-import { JatinangorDataset, formatDecimal } from "@/lib/zones";
+import { JatinangorDataset, ZoneData, formatDecimal } from "@/lib/zones";
 
 interface SurveyInputModalProps {
   dataSource: DataSourceKind;
   dataWarning?: string;
   sampleSize: number;
+  zones: ZoneData[];
   onSubmitted: (updatedDataset: JatinangorDataset, kawasan: string) => void;
   onClose: () => void;
 }
@@ -39,10 +41,12 @@ export default function SurveyInputModal({
   dataSource,
   dataWarning,
   sampleSize,
+  zones,
   onSubmitted,
   onClose,
 }: SurveyInputModalProps) {
   const [activeTab, setActiveTab] = useState<"form" | "history">("form");
+  const [respondentCode, setRespondentCode] = useState("");
   const [asalUniversitas, setAsalUniversitas] =
     useState<UniversityOption>("Unpad");
   const [kawasan, setKawasan] = useState<KawasanOption>("Ciseke");
@@ -59,6 +63,19 @@ export default function SurveyInputModal({
 
   const [recentRows, setRecentRows] = useState<SurveyResponseRow[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
+
+  const selectedZoneBaseline = useMemo(
+    () =>
+      zones.find(
+        (z) => z.name.split(" (")[0].toLowerCase() === kawasan.toLowerCase()
+      ),
+    [zones, kawasan]
+  );
+
+  const nextAutoCode = useMemo(
+    () => `R${String(sampleSize + 1).padStart(2, "0")}`,
+    [sampleSize]
+  );
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -100,6 +117,7 @@ export default function SurveyInputModal({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          respondent_code: respondentCode.trim() || undefined,
           asal_universitas: asalUniversitas,
           kawasan,
           c1_harga_juta: Number(c1Harga),
@@ -117,9 +135,11 @@ export default function SurveyInputModal({
         return;
       }
 
+      const savedCode = json.inserted?.respondent_code ?? nextAutoCode;
       setSuccessMsg(
-        `Data responden untuk ${kawasan} tersimpan! Total responden sekarang: ${json.count}.`
+        `Data ${savedCode} (${kawasan}) berhasil disimpan ke Supabase! Total responden sekarang: ${json.count}.`
       );
+      setRespondentCode("");
       setCatatan("");
       onSubmitted(json.dataset, kawasan);
     } catch {
@@ -138,7 +158,7 @@ export default function SurveyInputModal({
       onClick={onClose}
     >
       <div
-        className="flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+        className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -149,11 +169,11 @@ export default function SurveyInputModal({
             </span>
             <div>
               <h2 id="survey-modal-title" className="text-sm font-bold">
-                Input Data Survei Responden (Dinamis)
+                Input Data Survei Responden (Supabase)
               </h2>
               <p className="text-[11px] text-slate-300">
                 {dataSource === "supabase"
-                  ? `Terhubung ke Supabase • ${sampleSize} responden aktif`
+                  ? `Terhubung ke tabel public.survey_responses • ${sampleSize} responden aktif`
                   : `Mode Fallback Lokal (${sampleSize} responden)`}
               </p>
             </div>
@@ -193,7 +213,7 @@ export default function SurveyInputModal({
               }`}
             >
               <History className="h-3.5 w-3.5" />
-              <span>Data Database ({sampleSize})</span>
+              <span>Data Supabase ({sampleSize})</span>
             </button>
           </div>
           <span
@@ -212,21 +232,13 @@ export default function SurveyInputModal({
         <div className="flex-1 overflow-y-auto p-5">
           {dataSource !== "supabase" && dataWarning && (
             <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900">
-              <strong>Info Koneksi Supabase:</strong> {dataWarning} Isi{" "}
-              <code className="rounded bg-amber-100 px-1 py-0.5 font-mono">
-                .env.local
-              </code>{" "}
-              dan jalankan{" "}
-              <code className="rounded bg-amber-100 px-1 py-0.5 font-mono">
-                supabase/schema.sql
-              </code>{" "}
-              agar input form tersimpan permanen.
+              <strong>Info Koneksi Supabase:</strong> {dataWarning}
             </div>
           )}
 
           {activeTab === "form" ? (
             <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <label className="block space-y-1">
                   <span className="font-semibold text-slate-800">
                     Kawasan Kos
@@ -246,7 +258,7 @@ export default function SurveyInputModal({
 
                 <label className="block space-y-1">
                   <span className="font-semibold text-slate-800">
-                    Asal Perguruan Tinggi
+                    Asal Universitas
                   </span>
                   <select
                     value={asalUniversitas}
@@ -262,7 +274,51 @@ export default function SurveyInputModal({
                     ))}
                   </select>
                 </label>
+
+                <label className="block space-y-1">
+                  <span className="font-semibold text-slate-800">
+                    Kode / Nama (Opsional)
+                  </span>
+                  <input
+                    type="text"
+                    maxLength={30}
+                    value={respondentCode}
+                    onChange={(e) => setRespondentCode(e.target.value)}
+                    placeholder={`Otomatis: ${nextAutoCode}`}
+                    className="h-9.5 w-full rounded-xl border border-slate-300 bg-white px-3 font-medium text-slate-900 focus:border-slate-900 focus:outline-none"
+                  />
+                </label>
               </div>
+
+              {selectedZoneBaseline && (
+                <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3.5 py-2.5 text-[11px] text-indigo-950">
+                  <div className="flex flex-wrap items-center justify-between gap-1 font-bold">
+                    <span>
+                      Rata-rata {kawasan} di Supabase saat ini (
+                      {selectedZoneBaseline.respondentCount ?? "-"} responden):
+                    </span>
+                    <span className="text-indigo-700">
+                      Rank #{selectedZoneBaseline.topsisRank} (Vi:{" "}
+                      {formatDecimal(selectedZoneBaseline.topsisScore, 4)})
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[10.5px] text-indigo-900">
+                    C1: Rp{" "}
+                    {formatDecimal(selectedZoneBaseline.metrics.c1_harga_juta)}{" "}
+                    jt | C2:{" "}
+                    {formatDecimal(selectedZoneBaseline.metrics.c2_jarak_km, 2)}{" "}
+                    km | C3:{" "}
+                    {formatDecimal(selectedZoneBaseline.metrics.c3_fasilitas, 1)}{" "}
+                    | C4:{" "}
+                    {formatDecimal(selectedZoneBaseline.metrics.c4_keamanan, 1)}{" "}
+                    | C5:{" "}
+                    {formatDecimal(
+                      selectedZoneBaseline.metrics.c5_kebisingan,
+                      1
+                    )}
+                  </p>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="block space-y-1">
@@ -405,10 +461,30 @@ export default function SurveyInputModal({
             </form>
           ) : (
             <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <p className="text-[11px] font-medium text-slate-600">
+                  Menampilkan {recentRows.length} data terbaru dari tabel{" "}
+                  <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-slate-800">
+                    survey_responses
+                  </code>
+                </p>
+                <button
+                  type="button"
+                  onClick={loadHistory}
+                  disabled={loadingHistory}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  <RefreshCw
+                    className={`h-3 w-3 ${loadingHistory ? "animate-spin" : ""}`}
+                  />
+                  <span>Muat Ulang</span>
+                </button>
+              </div>
+
               {loadingHistory ? (
                 <div className="flex items-center justify-center gap-2 py-8 text-xs text-slate-500">
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Memuat daftar responden...</span>
+                  <span>Memuat daftar responden dari Supabase...</span>
                 </div>
               ) : (
                 <div className="overflow-x-auto rounded-xl border border-slate-200">
@@ -427,6 +503,7 @@ export default function SurveyInputModal({
                         <th className="px-2.5 py-2 text-center font-semibold">
                           C3/C4/C5
                         </th>
+                        <th className="px-2.5 py-2 font-semibold">Catatan</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -450,6 +527,9 @@ export default function SurveyInputModal({
                           <td className="px-2.5 py-1.5 text-center tabular-nums font-semibold text-slate-700">
                             {row.c3_fasilitas} / {row.c4_keamanan} /{" "}
                             {row.c5_kebisingan}
+                          </td>
+                          <td className="max-w-[160px] truncate px-2.5 py-1.5 text-slate-500">
+                            {row.catatan ?? "-"}
                           </td>
                         </tr>
                       ))}

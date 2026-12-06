@@ -507,6 +507,14 @@ export default function MapExplorer({
           <div className="pointer-events-auto flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-1.5 shadow-lg">
             <button
               type="button"
+              onClick={() => setShowSurveyModal(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-emerald-700 cursor-pointer"
+            >
+              <PlusCircle className="h-3.5 w-3.5" />
+              <span>Input Survei</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setShowCategoryBoard(true)}
               className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-slate-800 cursor-pointer"
             >
@@ -776,6 +784,7 @@ export default function MapExplorer({
           dataSource={dataSource}
           dataWarning={dataWarning}
           sampleSize={dataset.metadata.sampleSize}
+          zones={dataset.zones}
           onSubmitted={handleSurveySubmitted}
           onClose={() => setShowSurveyModal(false)}
         />

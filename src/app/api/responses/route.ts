@@ -36,7 +36,7 @@ export async function GET() {
     source,
     warning,
     count: rows.length,
-    responses: rows.slice(0, 50),
+    responses: rows.slice(0, 200),
   });
 }
 
