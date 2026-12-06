@@ -447,8 +447,11 @@ export default function MapExplorer({
           <div className="mt-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[10px] font-semibold leading-snug text-slate-600">
             <div className="flex items-center justify-between gap-2">
               <span>
-                Bobot AHP: 28% | 22% | 22% | 18% | 10% (CR ={" "}
-                {formatDecimal(dataset.metadata.consistencyRatio, 3)})
+                Bobot AHP:{" "}
+                {dataset.criteria
+                  .map((c) => `${Math.round(c.ahpWeight * 100)}%`)
+                  .join(" | ")}{" "}
+                (CR = {formatDecimal(dataset.metadata.consistencyRatio, 3)})
               </span>
               <span
                 className={`inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[9px] font-bold ${

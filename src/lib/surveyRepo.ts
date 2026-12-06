@@ -43,8 +43,60 @@ function parseLocalFallbackCsv(): SurveyResponseRow[] {
   });
 }
 
-const PUBLIC_COLUMNS =
-  "id, respondent_code, asal_universitas, kawasan, c1_harga_juta, c2_jarak_km, c3_fasilitas, c4_keamanan, c5_kebisingan, catatan, created_at";
+const PUBLIC_COLUMNS = [
+  "id",
+  "respondent_code",
+  "asal_universitas",
+  "asal_universitas_lainnya",
+  "kawasan",
+  "ahp_c1_vs_c2",
+  "ahp_c1_vs_c3",
+  "ahp_c1_vs_c4",
+  "ahp_c1_vs_c5",
+  "ahp_c2_vs_c3",
+  "ahp_c2_vs_c4",
+  "ahp_c2_vs_c5",
+  "ahp_c3_vs_c4",
+  "ahp_c3_vs_c5",
+  "ahp_c4_vs_c5",
+  "c1_harga_juta",
+  "c2_jarak_km",
+  "c3_fasilitas",
+  "c4_keamanan",
+  "c5_kebisingan",
+  "catatan",
+  "created_at",
+].join(", ");
+
+function mapDbRow(item: Record<string, unknown>): SurveyResponseRow {
+  const numOrNull = (val: unknown) =>
+    val === null || val === undefined ? null : Number(val);
+  return {
+    id: String(item.id),
+    respondent_code: (item.respondent_code as string | null) ?? null,
+    asal_universitas: String(item.asal_universitas),
+    asal_universitas_lainnya:
+      (item.asal_universitas_lainnya as string | null) ?? null,
+    kawasan: String(item.kawasan),
+    ahp_c1_vs_c2: numOrNull(item.ahp_c1_vs_c2),
+    ahp_c1_vs_c3: numOrNull(item.ahp_c1_vs_c3),
+    ahp_c1_vs_c4: numOrNull(item.ahp_c1_vs_c4),
+    ahp_c1_vs_c5: numOrNull(item.ahp_c1_vs_c5),
+    ahp_c2_vs_c3: numOrNull(item.ahp_c2_vs_c3),
+    ahp_c2_vs_c4: numOrNull(item.ahp_c2_vs_c4),
+    ahp_c2_vs_c5: numOrNull(item.ahp_c2_vs_c5),
+    ahp_c3_vs_c4: numOrNull(item.ahp_c3_vs_c4),
+    ahp_c3_vs_c5: numOrNull(item.ahp_c3_vs_c5),
+    ahp_c4_vs_c5: numOrNull(item.ahp_c4_vs_c5),
+    c1_harga_juta: Number(item.c1_harga_juta),
+    c2_jarak_km: Number(item.c2_jarak_km),
+    c3_fasilitas: Number(item.c3_fasilitas),
+    c4_keamanan: Number(item.c4_keamanan),
+    c5_kebisingan: Number(item.c5_kebisingan),
+    catatan: (item.catatan as string | null) ?? null,
+    created_at: (item.created_at as string | undefined) ?? undefined,
+  };
+}
 
 export async function getSurveyResponses(): Promise<{
   rows: SurveyResponseRow[];
@@ -85,20 +137,7 @@ export async function getSurveyResponses(): Promise<{
     };
   }
 
-  const rows: SurveyResponseRow[] = data.map((item) => ({
-    id: String(item.id),
-    respondent_code: item.respondent_code ?? null,
-    asal_universitas: String(item.asal_universitas),
-    kawasan: String(item.kawasan),
-    c1_harga_juta: Number(item.c1_harga_juta),
-    c2_jarak_km: Number(item.c2_jarak_km),
-    c3_fasilitas: Number(item.c3_fasilitas),
-    c4_keamanan: Number(item.c4_keamanan),
-    c5_kebisingan: Number(item.c5_kebisingan),
-    catatan: item.catatan ?? null,
-    created_at: item.created_at ?? undefined,
-  }));
-
+  const rows = (data as unknown as Record<string, unknown>[]).map(mapDbRow);
   return { rows, source: "supabase" };
 }
 
@@ -132,7 +171,18 @@ export async function insertSurveyResponse(
     .insert({
       respondent_code: generatedCode,
       asal_universitas: payload.asal_universitas,
+      asal_universitas_lainnya: payload.asal_universitas_lainnya ?? null,
       kawasan: payload.kawasan,
+      ahp_c1_vs_c2: payload.ahp_c1_vs_c2,
+      ahp_c1_vs_c3: payload.ahp_c1_vs_c3,
+      ahp_c1_vs_c4: payload.ahp_c1_vs_c4,
+      ahp_c1_vs_c5: payload.ahp_c1_vs_c5,
+      ahp_c2_vs_c3: payload.ahp_c2_vs_c3,
+      ahp_c2_vs_c4: payload.ahp_c2_vs_c4,
+      ahp_c2_vs_c5: payload.ahp_c2_vs_c5,
+      ahp_c3_vs_c4: payload.ahp_c3_vs_c4,
+      ahp_c3_vs_c5: payload.ahp_c3_vs_c5,
+      ahp_c4_vs_c5: payload.ahp_c4_vs_c5,
       c1_harga_juta: payload.c1_harga_juta,
       c2_jarak_km: payload.c2_jarak_km,
       c3_fasilitas: payload.c3_fasilitas,
@@ -149,24 +199,12 @@ export async function insertSurveyResponse(
       ok: false,
       status: 500,
       message:
-        "Gagal menyimpan data ke Supabase. Pastikan tabel survey_responses dan RLS policy sudah dibuat.",
+        "Gagal menyimpan data ke Supabase. Pastikan kolom & RLS policy tabel survey_responses sudah terbaru.",
     };
   }
 
   return {
     ok: true,
-    row: {
-      id: String(data.id),
-      respondent_code: data.respondent_code ?? null,
-      asal_universitas: String(data.asal_universitas),
-      kawasan: String(data.kawasan),
-      c1_harga_juta: Number(data.c1_harga_juta),
-      c2_jarak_km: Number(data.c2_jarak_km),
-      c3_fasilitas: Number(data.c3_fasilitas),
-      c4_keamanan: Number(data.c4_keamanan),
-      c5_kebisingan: Number(data.c5_kebisingan),
-      catatan: data.catatan ?? null,
-      created_at: data.created_at ?? undefined,
-    },
+    row: mapDbRow(data as unknown as Record<string, unknown>),
   };
 }

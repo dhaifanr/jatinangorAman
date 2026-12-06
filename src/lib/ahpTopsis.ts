@@ -28,10 +28,24 @@ export const ALLOWED_KAWASAN = [
 export type UniversityOption = (typeof ALLOWED_UNIVERSITIES)[number];
 export type KawasanOption = (typeof ALLOWED_KAWASAN)[number];
 
-export interface SurveyResponseRow {
+export interface AhpPairwiseFields {
+  ahp_c1_vs_c2?: number | null;
+  ahp_c1_vs_c3?: number | null;
+  ahp_c1_vs_c4?: number | null;
+  ahp_c1_vs_c5?: number | null;
+  ahp_c2_vs_c3?: number | null;
+  ahp_c2_vs_c4?: number | null;
+  ahp_c2_vs_c5?: number | null;
+  ahp_c3_vs_c4?: number | null;
+  ahp_c3_vs_c5?: number | null;
+  ahp_c4_vs_c5?: number | null;
+}
+
+export interface SurveyResponseRow extends AhpPairwiseFields {
   id?: string;
   respondent_code?: string | null;
   asal_universitas: string;
+  asal_universitas_lainnya?: string | null;
   kawasan: string;
   c1_harga_juta: number;
   c2_jarak_km: number;
@@ -45,7 +59,18 @@ export interface SurveyResponseRow {
 export interface SurveyInputPayload {
   respondent_code?: string;
   asal_universitas: UniversityOption;
+  asal_universitas_lainnya?: string;
   kawasan: KawasanOption;
+  ahp_c1_vs_c2: number;
+  ahp_c1_vs_c3: number;
+  ahp_c1_vs_c4: number;
+  ahp_c1_vs_c5: number;
+  ahp_c2_vs_c3: number;
+  ahp_c2_vs_c4: number;
+  ahp_c2_vs_c5: number;
+  ahp_c3_vs_c4: number;
+  ahp_c3_vs_c5: number;
+  ahp_c4_vs_c5: number;
   c1_harga_juta: number;
   c2_jarak_km: number;
   c3_fasilitas: number;
@@ -56,7 +81,8 @@ export interface SurveyInputPayload {
 
 export type DataSourceKind = "supabase" | "local_fallback";
 
-const AHP_WEIGHTS = [0.28, 0.22, 0.18, 0.22, 0.1] as const;
+const DEFAULT_AHP_WEIGHTS = [0.28, 0.22, 0.18, 0.22, 0.1] as const;
+const DEFAULT_CR = 0.042;
 const CRITERIA_TYPES: Array<"cost" | "benefit"> = [
   "cost",
   "cost",
@@ -65,9 +91,95 @@ const CRITERIA_TYPES: Array<"cost" | "benefit"> = [
   "cost",
 ];
 
+const SAATY_SCALE_MAP: Record<number, number> = {
+  1: 1 / 3,
+  2: 0.5,
+  3: 1,
+  4: 2,
+  5: 3,
+};
+
+const AHP_PAIR_KEYS: Array<{
+  key: keyof AhpPairwiseFields;
+  i: number;
+  j: number;
+}> = [
+  { key: "ahp_c1_vs_c2", i: 0, j: 1 },
+  { key: "ahp_c1_vs_c3", i: 0, j: 2 },
+  { key: "ahp_c1_vs_c4", i: 0, j: 3 },
+  { key: "ahp_c1_vs_c5", i: 0, j: 4 },
+  { key: "ahp_c2_vs_c3", i: 1, j: 2 },
+  { key: "ahp_c2_vs_c4", i: 1, j: 3 },
+  { key: "ahp_c2_vs_c5", i: 1, j: 4 },
+  { key: "ahp_c3_vs_c4", i: 2, j: 3 },
+  { key: "ahp_c3_vs_c5", i: 2, j: 4 },
+  { key: "ahp_c4_vs_c5", i: 3, j: 4 },
+];
+
 function roundTo(value: number, digits: number): number {
   const factor = 10 ** digits;
   return Math.round((value + Number.EPSILON) * factor) / factor;
+}
+
+export function computeAhpWeightsFromResponses(
+  responses: SurveyResponseRow[]
+): { weights: number[]; consistencyRatio: number; ahpSampleCount: number } {
+  const pairwiseMatrix: number[][] = Array.from({ length: 5 }, () =>
+    Array(5).fill(1)
+  );
+  let maxSamples = 0;
+
+  for (const { key, i, j } of AHP_PAIR_KEYS) {
+    const vals = responses
+      .map((r) => r[key])
+      .filter(
+        (v): v is number =>
+          typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 5
+      );
+
+    if (vals.length === 0) continue;
+    maxSamples = Math.max(maxSamples, vals.length);
+
+    const logMean =
+      vals.reduce((acc, s) => acc + Math.log(SAATY_SCALE_MAP[s]), 0) /
+      vals.length;
+    const gm = Math.exp(logMean);
+    pairwiseMatrix[i][j] = gm;
+    pairwiseMatrix[j][i] = 1 / gm;
+  }
+
+  if (maxSamples === 0) {
+    return {
+      weights: [...DEFAULT_AHP_WEIGHTS],
+      consistencyRatio: DEFAULT_CR,
+      ahpSampleCount: 0,
+    };
+  }
+
+  const colSums = Array.from({ length: 5 }, (_, j) =>
+    pairwiseMatrix.reduce((acc, row) => acc + row[j], 0)
+  );
+  const weights = pairwiseMatrix.map((row) => {
+    const rowAvg =
+      row.reduce((acc, val, j) => acc + val / colSums[j], 0) / 5;
+    return rowAvg;
+  });
+
+  const lambdaMax =
+    pairwiseMatrix.reduce((acc, row, i) => {
+      const aw = row.reduce((s, val, j) => s + val * weights[j], 0);
+      return acc + aw / weights[i];
+    }, 0) / 5;
+
+  const ci = (lambdaMax - 5) / 4;
+  const ri = 1.12;
+  const cr = Math.max(0, ci / ri);
+
+  return {
+    weights,
+    consistencyRatio: roundTo(cr, 4),
+    ahpSampleCount: maxSamples,
+  };
 }
 
 function runTopsis(
@@ -216,7 +328,9 @@ export function computeDatasetFromResponses(
 ): JatinangorDataset {
   const baseZones = DATASET.zones;
 
-  // Group responses by short zone name (e.g., "Ciseke", "GKPN")
+  const { weights: ahpWeights, consistencyRatio } =
+    computeAhpWeightsFromResponses(responses);
+
   const grouped = new Map<string, SurveyResponseRow[]>();
   for (const z of baseZones) {
     grouped.set(z.name.split(" (")[0].toLowerCase(), []);
@@ -246,18 +360,13 @@ export function computeDatasetFromResponses(
     m.c5_kebisingan,
   ]);
 
-  const overallResults = runTopsis(
-    fullMatrix,
-    [...AHP_WEIGHTS],
-    CRITERIA_TYPES
-  );
+  const overallResults = runTopsis(fullMatrix, ahpWeights, CRITERIA_TYPES);
   const livingResults = runTopsis(
     livingMatrix,
-    [AHP_WEIGHTS[0], AHP_WEIGHTS[1], AHP_WEIGHTS[2], AHP_WEIGHTS[4]],
+    [ahpWeights[0], ahpWeights[1], ahpWeights[2], ahpWeights[4]],
     ["cost", "cost", "benefit", "cost"]
   );
 
-  // Rank helpers (1 = best)
   const overallOrder = baseZones
     .map((_, idx) => ({ idx, val: overallResults[idx].score }))
     .sort((a, b) => b.val - a.val);
@@ -328,27 +437,36 @@ export function computeDatasetFromResponses(
     };
   });
 
-  // University breakdown for metadata
   const univCounts = new Map<string, number>();
   for (const r of responses) {
-    const u = r.asal_universitas || "Lainnya";
+    const u =
+      r.asal_universitas === "Lainnya" && r.asal_universitas_lainnya
+        ? r.asal_universitas_lainnya
+        : r.asal_universitas || "Lainnya";
     univCounts.set(u, (univCounts.get(u) ?? 0) + 1);
   }
   const univSummary = Array.from(univCounts.entries())
     .map(([u, cnt]) => `${u} ${cnt}`)
     .join(", ");
 
+  const updatedCriteria = DATASET.criteria.map((c, j) => ({
+    ...c,
+    ahpWeight: roundTo(ahpWeights[j], 4),
+  }));
+
   return {
     metadata: {
       ...DATASET.metadata,
+      consistencyRatio,
       sampleSize: responses.length,
       isSimulated: source !== "supabase",
       priceCalibration:
         source === "supabase"
           ? `Data dinamis Supabase (${responses.length} responden: ${univSummary})`
           : `Data lokal fallback (${responses.length} responden: ${univSummary})`,
+      note: `Nilai V_i tertinggi merupakan kompromi terbaik berdasarkan bobot kriteria AHP dinamis (harga ${Math.round(ahpWeights[0] * 100)}%, jarak ${Math.round(ahpWeights[1] * 100)}%, fasilitas ${Math.round(ahpWeights[2] * 100)}%, keamanan ${Math.round(ahpWeights[3] * 100)}%, kebisingan ${Math.round(ahpWeights[4] * 100)}%). Tiga kategori disajikan terpisah: (1) Keamanan (C4), (2) Kelayakan Hunian (C1, C2, C3, C5), dan (3) Overall Aman & Layak (AHP-TOPSIS V_i).`,
     },
-    criteria: DATASET.criteria,
+    criteria: updatedCriteria,
     zones: updatedZones,
   };
 }
@@ -361,13 +479,34 @@ export function validateSurveyPayload(
   }
   const body = raw as Record<string, unknown>;
 
-  const asal = typeof body.asal_universitas === "string"
-    ? body.asal_universitas.trim()
-    : "";
+  const asal =
+    typeof body.asal_universitas === "string"
+      ? body.asal_universitas.trim()
+      : "";
   if (!ALLOWED_UNIVERSITIES.includes(asal as UniversityOption)) {
     return {
       ok: false,
-      error: `Asal universitas tidak valid. Pilih: ${ALLOWED_UNIVERSITIES.join(", ")}.`,
+      error: `Asal perguruan tinggi tidak valid. Pilih: ${ALLOWED_UNIVERSITIES.join(", ")}.`,
+    };
+  }
+
+  let asalLainnya: string | undefined;
+  if (typeof body.asal_universitas_lainnya === "string") {
+    const trimmed = body.asal_universitas_lainnya.trim();
+    if (trimmed.length > 100) {
+      return {
+        ok: false,
+        error: "Nama perguruan tinggi lainnya maksimal 100 karakter.",
+      };
+    }
+    if (trimmed.length > 0) {
+      asalLainnya = trimmed;
+    }
+  }
+  if (asal === "Lainnya" && !asalLainnya) {
+    return {
+      ok: false,
+      error: "Mohon isi nama perguruan tinggi pada kolom Other.",
     };
   }
 
@@ -379,11 +518,30 @@ export function validateSurveyPayload(
     };
   }
 
+  const parseScale15 = (val: unknown): number | null => {
+    const n = Number(val);
+    if (!Number.isInteger(n) || n < 1 || n > 5) return null;
+    return n;
+  };
+
+  const ahpValues: Record<string, number> = {};
+  for (const { key } of AHP_PAIR_KEYS) {
+    const parsed = parseScale15(body[key]);
+    if (parsed === null) {
+      return {
+        ok: false,
+        error: `Perbandingan kriteria (${key.replace("ahp_", "").toUpperCase()}) wajib dipilih skala 1–5.`,
+      };
+    }
+    ahpValues[key] = parsed;
+  }
+
   const c1 = Number(body.c1_harga_juta);
   if (!Number.isFinite(c1) || c1 < 1 || c1 > 100) {
     return {
       ok: false,
-      error: "C1 Harga Sewa harus berupa angka antara 1 hingga 100 (Rp juta/tahun).",
+      error:
+        "Harga (C1) harus berupa angka antara 1 hingga 100 (dalam Rp juta/tahun).",
     };
   }
 
@@ -391,29 +549,23 @@ export function validateSurveyPayload(
   if (!Number.isFinite(c2) || c2 < 0.05 || c2 > 25) {
     return {
       ok: false,
-      error: "C2 Jarak ke kampus harus antara 0,05 hingga 25 km.",
+      error: "Jarak (C2) harus berupa angka antara 0,05 hingga 25 km.",
     };
   }
 
-  const parseLikert = (val: unknown, label: string): number | null => {
-    const n = Number(val);
-    if (!Number.isInteger(n) || n < 1 || n > 5) return null;
-    return n;
-  };
-
-  const c3 = parseLikert(body.c3_fasilitas, "C3 Fasilitas");
+  const c3 = parseScale15(body.c3_fasilitas);
   if (c3 === null) {
-    return { ok: false, error: "C3 Fasilitas harus bilangan bulat 1–5." };
+    return { ok: false, error: "Fasilitas (C3) wajib dipilih skala 1–5." };
   }
 
-  const c4 = parseLikert(body.c4_keamanan, "C4 Keamanan");
+  const c4 = parseScale15(body.c4_keamanan);
   if (c4 === null) {
-    return { ok: false, error: "C4 Keamanan harus bilangan bulat 1–5." };
+    return { ok: false, error: "Keamanan (C4) wajib dipilih skala 1–5." };
   }
 
-  const c5 = parseLikert(body.c5_kebisingan, "C5 Kebisingan");
+  const c5 = parseScale15(body.c5_kebisingan);
   if (c5 === null) {
-    return { ok: false, error: "C5 Kebisingan harus bilangan bulat 1–5." };
+    return { ok: false, error: "Kebisingan (C5) wajib dipilih skala 1–5." };
   }
 
   let respondent_code: string | undefined;
@@ -446,7 +598,18 @@ export function validateSurveyPayload(
     data: {
       respondent_code,
       asal_universitas: asal as UniversityOption,
+      asal_universitas_lainnya: asal === "Lainnya" ? asalLainnya : undefined,
       kawasan: kawasan as KawasanOption,
+      ahp_c1_vs_c2: ahpValues.ahp_c1_vs_c2,
+      ahp_c1_vs_c3: ahpValues.ahp_c1_vs_c3,
+      ahp_c1_vs_c4: ahpValues.ahp_c1_vs_c4,
+      ahp_c1_vs_c5: ahpValues.ahp_c1_vs_c5,
+      ahp_c2_vs_c3: ahpValues.ahp_c2_vs_c3,
+      ahp_c2_vs_c4: ahpValues.ahp_c2_vs_c4,
+      ahp_c2_vs_c5: ahpValues.ahp_c2_vs_c5,
+      ahp_c3_vs_c4: ahpValues.ahp_c3_vs_c4,
+      ahp_c3_vs_c5: ahpValues.ahp_c3_vs_c5,
+      ahp_c4_vs_c5: ahpValues.ahp_c4_vs_c5,
       c1_harga_juta: roundTo(c1, 2),
       c2_jarak_km: roundTo(c2, 3),
       c3_fasilitas: c3,
