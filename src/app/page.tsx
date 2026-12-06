@@ -1,6 +1,18 @@
 import MapExplorer from "@/components/MapExplorer";
-import { DATASET } from "@/lib/zones";
+import { computeDatasetFromResponses } from "@/lib/ahpTopsis";
+import { getSurveyResponses } from "@/lib/surveyRepo";
 
-export default function HomePage() {
-  return <MapExplorer dataset={DATASET} />;
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const { rows, source, warning } = await getSurveyResponses();
+  const dataset = computeDatasetFromResponses(rows, source);
+
+  return (
+    <MapExplorer
+      dataset={dataset}
+      dataSource={source}
+      dataWarning={warning}
+    />
+  );
 }

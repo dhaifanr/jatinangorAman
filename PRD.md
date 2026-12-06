@@ -25,19 +25,19 @@ Aplikasi ini menyajikan peta interaktif kawasan kos di Jatinangor beserta **3 pe
 
 | Kode | Kawasan | C1 (Rp jt) | C2 (km) | C3 | C4 (Aman) | C5 (Bising) | 1. Kategori Keamanan | 2. Kategori Kelayakan (`L_i`) | 3. Overall AHP-TOPSIS (`V_i`) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- | :--- | :--- |
-| **A1** | **Ciseke** | 13,80 | 0,42 | 3,8 | 3,2 | 3,2 | **Kurang Aman** (#5) | **Layak** (#1, `0,7969`) | **#1 Layak & Optimal** (`0,7512`) |
-| **A5** | **Hegarmanah** | 12,70 | 0,69 | 3,4 | 3,4 | 2,0 | **Aman** (#4) | **Layak** (#2, `0,7705`) | **#2 Aman & Layak** (`0,7436`) |
-| **A4** | **Cikuda** | 13,50 | 0,78 | 2,6 | 2,2 | 2,2 | **Tidak Aman** (#6) | **Layak** (#3, `0,6595`) | **#3 Layak (Tidak Aman)** (`0,5674`) |
-| **A2** | **GKPN** | 18,80 | 1,62 | 4,6 | 4,2 | 1,8 | **Aman** (#1) | **Cukup Layak** (#4, `0,3595`) | **#4 Aman (Biaya Tinggi)** (`0,4411`) |
-| **A3** | **Sayang** | 17,80 | 1,54 | 3,6 | 3,6 | 3,0 | **Aman** (#3) | **Tidak Layak** (#5, `0,2921`) | **#5 Aman (Kurang Layak)** (`0,3626`) |
-| **A6** | **Caringin** | 17,60 | 1,98 | 3,8 | 3,8 | 2,0 | **Aman** (#2) | **Tidak Layak** (#6, `0,2212`) | **#6 Aman (Tidak Layak Jarak/Biaya)** (`0,3148`) |
+| **A5** | **Hegarmanah** | 11,60 | 1,68 | 3,6 | 3,4 | 2,2 | **Aman** (#3) | **Layak** (#1, `0,7107`) | **#1 Rekomendasi Utama** (`0,6701`) |
+| **A6** | **Caringin** | 12,40 | 1,83 | 3,6 | 3,8 | 2,2 | **Aman** (#2) | **Layak** (#3, `0,6436`) | **#2 Aman & Layak** (`0,6529`) |
+| **A4** | **Cikuda** | 9,00 | 2,23 | 2,8 | 2,4 | 1,6 | **Tidak Aman** (#5) | **Layak** (#2, `0,6480`) | **#3 Layak (Tidak Aman)** (`0,5691`) |
+| **A3** | **Sayang** | 12,60 | 1,90 | 3,4 | 3,4 | 3,6 | **Aman** (#4) | **Cukup Layak** (#4, `0,5502`) | **#4 Dipertimbangkan** (`0,5420`) |
+| **A1** | **Ciseke** | 13,60 | 1,39 | 3,6 | 2,4 | 4,4 | **Tidak Aman** (#6) | **Cukup Layak** (#5, `0,5386`) | **#5 Kurang Optimal** (`0,4653`) |
+| **A2** | **GKPN** | 20,00 | 1,90 | 4,6 | 4,4 | 1,8 | **Aman** (#1) | **Tidak Layak** (#6, `0,3643`) | **#6 Aman (Biaya Tinggi)** (`0,4441`) |
 
 ---
 
 ## 3. Fitur Utama
 1. **Peta Interaktif Jatinangor (OpenStreetMap):** Poligon 6 kawasan (`A1`–`A6`) dan 4 kampus (`UNPAD`, `ITB`, `IKOPIN`, `IPDN`) pada koordinat jalan asli Jatinangor.
 2. **Switcher 3 Mode Peta & Filter:**
-   - **Mode 1 — Paling Aman (`C4`):** `GKPN` -> `Caringin` -> `Sayang` -> `Hegarmanah` -> `Ciseke` -> `Cikuda`.
+   - **Mode 1 — Paling Aman (`C4`):** `GKPN` -> `Caringin` -> `Hegarmanah` -> `Sayang` -> `Cikuda` -> `Ciseke`.
    - **Mode 2 — Layak / Tidak Layak (`L_i`):** Kelayakan huni non-keamanan (`C1, C2, C3, C5`).
    - **Mode 3 — Overall: Aman & Layak (`V_i`):** Hasil akhir AHP–TOPSIS Tabel V Paper v5.
 3. **Tabel Komparasi 3 Kolom (`CategoryBoardModal`):** Menampilkan 3 kolom berdampingan (**1. Daerah Paling Aman**, **2. Kelayakan Hunian Layak/Tidak**, **3. Overall Aman & Layak**) yang interaktif saat diklik.

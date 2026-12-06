@@ -45,6 +45,7 @@ export interface ZoneData {
   dMinus: number;
   metrics: ZoneMetrics;
   summary: string;
+  respondentCount?: number;
   centerApprox: {
     lat: number;
     lng: number;

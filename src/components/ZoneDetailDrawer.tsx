@@ -50,9 +50,9 @@ export default function ZoneDetailDrawer({
       spec: criteria[1],
       valueText: `${formatDecimal(zone.metrics.c2_jarak_km)} km`,
       percent: Math.min(100, Math.round((zone.metrics.c2_jarak_km / 2.4) * 100)),
-      barColor: zone.metrics.c2_jarak_km <= 0.8 ? "bg-emerald-500" : "bg-slate-500",
+      barColor: zone.metrics.c2_jarak_km <= 1.7 ? "bg-emerald-500" : "bg-slate-500",
       valueColor:
-        zone.metrics.c2_jarak_km <= 0.8 ? "text-emerald-700" : "text-slate-900",
+        zone.metrics.c2_jarak_km <= 1.7 ? "text-emerald-700" : "text-slate-900",
     },
     {
       spec: criteria[2],

@@ -2,19 +2,33 @@
 
 import { useEffect } from "react";
 import { Shield, X } from "lucide-react";
-import { CriterionSpec, DatasetMetadata, formatDecimal } from "@/lib/zones";
+import {
+  CriterionSpec,
+  DatasetMetadata,
+  ZoneData,
+  ZoneStatus,
+  formatDecimal,
+} from "@/lib/zones";
 
 interface MethodologyModalProps {
   metadata: DatasetMetadata;
   criteria: CriterionSpec[];
+  zones: ZoneData[];
   onClose: () => void;
 }
 
 export default function MethodologyModal({
   metadata,
   criteria,
+  zones,
   onClose,
 }: MethodologyModalProps) {
+  const formatSafetyList = (status: ZoneStatus) =>
+    zones
+      .filter((z) => z.zoneStatus === status)
+      .sort((a, b) => a.safetyRank - b.safetyRank)
+      .map((z) => z.name.split(" (")[0])
+      .join(", ") || "-";
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -118,17 +132,17 @@ export default function MethodologyModal({
             <ul className="mt-1 space-y-1 text-[11px] text-slate-600">
               <li>
                 <strong className="text-emerald-700">Aman (C4 &ge; 3,4):</strong>{" "}
-                GKPN, Caringin, Sayang, Hegarmanah.
+                {formatSafetyList("aman")}.
               </li>
               <li>
                 <strong className="text-amber-700">
                   Kurang Aman (2,8 - 3,3):
                 </strong>{" "}
-                Ciseke.
+                {formatSafetyList("kurang_aman")}.
               </li>
               <li>
                 <strong className="text-red-700">Tidak Aman (C4 &lt; 2,8):</strong>{" "}
-                Cikuda.
+                {formatSafetyList("tidak_aman")}.
               </li>
             </ul>
             <p className="mt-2 border-t border-slate-200 pt-2 text-[11px] leading-relaxed text-slate-600">

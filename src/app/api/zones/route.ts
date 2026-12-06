@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  CategoryFilter,
-  DATASET,
-  MapMode,
-  filterAndSortZones,
-} from "@/lib/zones";
+import { computeDatasetFromResponses } from "@/lib/ahpTopsis";
+import { getSurveyResponses } from "@/lib/surveyRepo";
+import { CategoryFilter, MapMode, filterAndSortZones } from "@/lib/zones";
+
+export const dynamic = "force-dynamic";
 
 const VALID_MODES = new Set<MapMode>(["keamanan", "kelayakan", "overall"]);
 const VALID_FILTERS = new Set<CategoryFilter>([
@@ -20,7 +19,7 @@ const VALID_FILTERS = new Set<CategoryFilter>([
   "kurang_optimal",
 ]);
 
-export function GET(request: NextRequest) {
+export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const rawMode = (searchParams.get("mode") ?? "keamanan").trim();
   const rawStatus = (searchParams.get("status") ?? "all").trim();
@@ -40,16 +39,21 @@ export function GET(request: NextRequest) {
     );
   }
 
+  const { rows, source, warning } = await getSurveyResponses();
+  const dataset = computeDatasetFromResponses(rows, source);
+
   const zones = filterAndSortZones(
-    DATASET.zones,
+    dataset.zones,
     rawMode as MapMode,
     rawStatus as CategoryFilter,
     query
   );
 
   return NextResponse.json({
-    metadata: DATASET.metadata,
-    criteria: DATASET.criteria,
+    source,
+    warning,
+    metadata: dataset.metadata,
+    criteria: dataset.criteria,
     mode: rawMode,
     count: zones.length,
     zones,

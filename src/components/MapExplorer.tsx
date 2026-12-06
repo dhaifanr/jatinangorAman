@@ -1,18 +1,22 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import {
   Columns3,
+  Database,
   Home,
   Info,
   List,
   Minus,
   Plus,
+  PlusCircle,
   Search,
   Shield,
   X,
 } from "lucide-react";
+import type { DataSourceKind } from "@/lib/ahpTopsis";
 import {
   CategoryFilter,
   JatinangorDataset,
@@ -26,6 +30,7 @@ import type { MapActions } from "./JatinangorMap";
 import ZoneDetailDrawer from "./ZoneDetailDrawer";
 import MethodologyModal from "./MethodologyModal";
 import CategoryBoardModal from "./CategoryBoardModal";
+import SurveyInputModal from "./SurveyInputModal";
 
 const JatinangorMap = dynamic(() => import("./JatinangorMap"), {
   ssr: false,
@@ -38,15 +43,25 @@ const JatinangorMap = dynamic(() => import("./JatinangorMap"), {
 
 interface MapExplorerProps {
   dataset: JatinangorDataset;
+  dataSource: DataSourceKind;
+  dataWarning?: string;
 }
 
-export default function MapExplorer({ dataset }: MapExplorerProps) {
+export default function MapExplorer({
+  dataset: initialDataset,
+  dataSource: initialDataSource,
+  dataWarning,
+}: MapExplorerProps) {
+  const router = useRouter();
+  const [dataset, setDataset] = useState<JatinangorDataset>(initialDataset);
+  const [dataSource, setDataSource] = useState<DataSourceKind>(initialDataSource);
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
   const [mapMode, setMapMode] = useState<MapMode>("keamanan");
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [showInfoModal, setShowInfoModal] = useState(false);
   const [showCategoryBoard, setShowCategoryBoard] = useState(false);
+  const [showSurveyModal, setShowSurveyModal] = useState(false);
   const [showMobileList, setShowMobileList] = useState(false);
 
   const mapActionsRef = useRef<MapActions | null>(null);
@@ -171,6 +186,40 @@ export default function MapExplorer({ dataset }: MapExplorerProps) {
     [dataset.zones, selectedCode]
   );
 
+  const topSafetyZone = useMemo(
+    () => [...dataset.zones].sort((a, b) => a.safetyRank - b.safetyRank)[0],
+    [dataset.zones]
+  );
+
+  const topOverallZone = useMemo(
+    () => [...dataset.zones].sort((a, b) => a.topsisRank - b.topsisRank)[0],
+    [dataset.zones]
+  );
+
+  const legendSummary = useMemo(() => {
+    const short = (name: string) => name.split(" (")[0];
+    const byLiving = (status: string) =>
+      dataset.zones
+        .filter((z) => z.livingStatus === status)
+        .sort((a, b) => a.livingRank - b.livingRank)
+        .map((z) => short(z.name))
+        .join(", ") || "-";
+    const byOverall = (status: string) =>
+      dataset.zones
+        .filter((z) => z.overallStatus === status)
+        .sort((a, b) => a.topsisRank - b.topsisRank)
+        .map((z) => `#${z.topsisRank} ${short(z.name)}`)
+        .join(", ") || "-";
+    return {
+      layak: byLiving("layak"),
+      cukupLayak: byLiving("cukup_layak"),
+      tidakLayak: byLiving("tidak_layak"),
+      optimal: byOverall("aman_dan_layak"),
+      kompromi: byOverall("kompromi"),
+      kurangOptimal: byOverall("kurang_optimal"),
+    };
+  }, [dataset.zones]);
+
   const handleSelectZone = (code: string, targetMode?: MapMode) => {
     if (targetMode && targetMode !== mapMode) {
       setMapMode(targetMode);
@@ -178,6 +227,21 @@ export default function MapExplorer({ dataset }: MapExplorerProps) {
     }
     setSelectedCode(code);
     setShowMobileList(false);
+  };
+
+  const handleSurveySubmitted = (
+    updatedDataset: JatinangorDataset,
+    kawasan: string
+  ) => {
+    setDataset(updatedDataset);
+    setDataSource("supabase");
+    const matchedZone = updatedDataset.zones.find(
+      (z) => z.name.split(" (")[0].toLowerCase() === kawasan.toLowerCase()
+    );
+    if (matchedZone) {
+      setSelectedCode(matchedZone.code);
+    }
+    router.refresh();
   };
 
   return (
@@ -222,15 +286,25 @@ export default function MapExplorer({ dataset }: MapExplorerProps) {
             </button>
           </div>
 
-          {/* CTA Button to Open 3-Column Comparison Board */}
-          <button
-            type="button"
-            onClick={() => setShowCategoryBoard(true)}
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500/25 cursor-pointer"
-          >
-            <Columns3 className="h-4 w-4" />
-            <span>Lihat 3 Kolom: Paling Aman | Layak | Overall</span>
-          </button>
+          {/* CTA Buttons: 3-Column Comparison Board + Input Survey */}
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setShowCategoryBoard(true)}
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-600 bg-slate-800/80 px-2.5 py-2 text-[11px] font-bold text-slate-200 transition hover:bg-slate-700 cursor-pointer"
+            >
+              <Columns3 className="h-3.5 w-3.5" />
+              <span>Tabel 3 Kolom</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowSurveyModal(true)}
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/20 px-2.5 py-2 text-[11px] font-bold text-emerald-300 transition hover:bg-emerald-500/30 cursor-pointer"
+            >
+              <PlusCircle className="h-3.5 w-3.5" />
+              <span>Input Survei</span>
+            </button>
+          </div>
         </div>
 
         {/* Search & Filter Controls */}
@@ -371,8 +445,22 @@ export default function MapExplorer({ dataset }: MapExplorerProps) {
           </div>
 
           <div className="mt-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[10px] font-semibold leading-snug text-slate-600">
-            Bobot AHP: Harga 28% | Jarak 22% | Aman 22% | Fasilitas 18% | Bising
-            10% (CR = {formatDecimal(dataset.metadata.consistencyRatio, 3)})
+            <div className="flex items-center justify-between gap-2">
+              <span>
+                Bobot AHP: 28% | 22% | 22% | 18% | 10% (CR ={" "}
+                {formatDecimal(dataset.metadata.consistencyRatio, 3)})
+              </span>
+              <span
+                className={`inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[9px] font-bold ${
+                  dataSource === "supabase"
+                    ? "bg-emerald-100 text-emerald-800"
+                    : "bg-amber-100 text-amber-800"
+                }`}
+              >
+                <Database className="h-2.5 w-2.5" />
+                {dataset.metadata.sampleSize} resp
+              </span>
+            </div>
           </div>
         </div>
       </aside>
@@ -425,20 +513,26 @@ export default function MapExplorer({ dataset }: MapExplorerProps) {
               <Columns3 className="h-3.5 w-3.5" />
               <span>Tabel 3 Kolom</span>
             </button>
-            <button
-              type="button"
-              onClick={() => handleSelectZone("A2", "keamanan")}
-              className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800 transition hover:bg-emerald-100 cursor-pointer"
-            >
-              #1 Aman: A2 GKPN (4,2)
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSelectZone("A1", "overall")}
-              className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-800 transition hover:bg-indigo-100 cursor-pointer"
-            >
-              #1 Overall: A1 Ciseke (0,7512)
-            </button>
+            {topSafetyZone && (
+              <button
+                type="button"
+                onClick={() => handleSelectZone(topSafetyZone.code, "keamanan")}
+                className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800 transition hover:bg-emerald-100 cursor-pointer"
+              >
+                #1 Aman: {topSafetyZone.code} {topSafetyZone.name.split(" (")[0]} (
+                {formatDecimal(topSafetyZone.metrics.c4_keamanan, 1)})
+              </button>
+            )}
+            {topOverallZone && (
+              <button
+                type="button"
+                onClick={() => handleSelectZone(topOverallZone.code, "overall")}
+                className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-800 transition hover:bg-indigo-100 cursor-pointer"
+              >
+                #1 Overall: {topOverallZone.code} {topOverallZone.name.split(" (")[0]} (
+                {formatDecimal(topOverallZone.topsisScore, 4)})
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -464,30 +558,30 @@ export default function MapExplorer({ dataset }: MapExplorerProps) {
           <>
             <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
               <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" />
-              Layak (Ciseke, Hegarmanah, Cikuda)
+              Layak ({legendSummary.layak})
             </span>
             <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
               <span className="h-2.5 w-2.5 rounded-sm bg-amber-500" />
-              Cukup Layak (GKPN)
+              Cukup Layak ({legendSummary.cukupLayak})
             </span>
             <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
               <span className="h-2.5 w-2.5 rounded-sm bg-red-500" />
-              Tidak Layak (Sayang, Caringin)
+              Tidak Layak ({legendSummary.tidakLayak})
             </span>
           </>
         ) : (
           <>
             <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
               <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" />
-              Optimal (#1 Ciseke, #2 Hegarmanah)
+              Optimal ({legendSummary.optimal})
             </span>
             <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
               <span className="h-2.5 w-2.5 rounded-sm bg-amber-500" />
-              Kompromi (#3 Cikuda, #4 GKPN)
+              Kompromi ({legendSummary.kompromi})
             </span>
             <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
               <span className="h-2.5 w-2.5 rounded-sm bg-red-500" />
-              Kurang Optimal (#5 Sayang, #6 Caringin)
+              Kurang Optimal ({legendSummary.kurangOptimal})
             </span>
           </>
         )}
@@ -540,8 +634,16 @@ export default function MapExplorer({ dataset }: MapExplorerProps) {
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setShowCategoryBoard(true)}
+              onClick={() => setShowSurveyModal(true)}
               className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-2.5 py-1.5 text-[11px] font-bold text-emerald-300 cursor-pointer"
+            >
+              <PlusCircle className="h-3.5 w-3.5" />
+              <span>Input</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowCategoryBoard(true)}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-[11px] font-bold text-slate-200 cursor-pointer"
             >
               <Columns3 className="h-3.5 w-3.5" />
               <span>3 Kolom</span>
@@ -663,7 +765,19 @@ export default function MapExplorer({ dataset }: MapExplorerProps) {
         <MethodologyModal
           metadata={dataset.metadata}
           criteria={dataset.criteria}
+          zones={dataset.zones}
           onClose={() => setShowInfoModal(false)}
+        />
+      )}
+
+      {/* Survey Input Modal */}
+      {showSurveyModal && (
+        <SurveyInputModal
+          dataSource={dataSource}
+          dataWarning={dataWarning}
+          sampleSize={dataset.metadata.sampleSize}
+          onSubmitted={handleSurveySubmitted}
+          onClose={() => setShowSurveyModal(false)}
         />
       )}
     </main>
